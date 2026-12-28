@@ -241,6 +241,21 @@ class DraftTests(unittest.TestCase):
                 self.assertTrue(d["all_day"])
                 self.assertEqual((d["start"], d["end"]), (start, end))
 
+    def test_midday_range_starts_before_noon(self):
+        for start, end in [
+            ("中午11:30", "中午12:15"),
+            ("中午11点30分", "中午12点15分"),
+        ]:
+            with self.subTest(start=start):
+                draft = parse_extraction(f"活动时间：2027年4月9日{start} 至 {end}")
+                self.assertEqual(draft["start"], "2027-04-09T11:30:00")
+                self.assertEqual(draft["end"], "2027-04-09T12:15:00")
+
+    def test_midday_one_and_evening_eleven_remain_pm(self):
+        draft = parse_extraction("活动时间：2027年4月9日中午1点 至 晚上11:00")
+        self.assertEqual(draft["start"], "2027-04-09T13:00:00")
+        self.assertEqual(draft["end"], "2027-04-09T23:00:00")
+
     def test_chinese_clock_and_weekday_are_normalized(self):
         d = parse_extraction(
             "开始时间：2027年4月9日（周五）下午2点30分\n结束时间：2027年4月9日 下午4点"
